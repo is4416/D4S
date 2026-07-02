@@ -22,7 +22,8 @@ onMessage("click", "#hello", async () => {
 
 // executeProcess
 onMessage("click", "#executeProcess", async () => {
-	const res = await fetch("/api/executeProcess?app=notepad")
+	const app = "notepad"
+	const res = await fetch("/api/executeProcess?app=" + app)
 	alert(await res.text())
 })
 

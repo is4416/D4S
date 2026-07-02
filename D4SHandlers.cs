@@ -53,7 +53,13 @@ public static class D4SHandlers
 			// 相対パスから絶対パスへの変換
 			if (!Path.IsPathRooted(app))
 			{
-				app = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, app);
+				var local = Path.GetFullPath(
+					Path.Combine(AppDomain.CurrentDomain.BaseDirectory, app)
+				);
+				if (File.Exists(local))
+				{
+					app = local;
+				}
 			}
 
 			try
