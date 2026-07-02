@@ -144,8 +144,8 @@ public class D4S
 	// GetParams
 	// ---------- ---------- ----------
 	/**
-	 * GET または POST のパラメータを取得する
-	 */
+	* GET または POST のパラメータを取得する
+	*/
 	public static Dictionary<string, string> GetParams(HttpListenerContext ctx)
 	{
 		var req = ctx.Request;
@@ -153,19 +153,31 @@ public class D4S
 		var result = new Dictionary<string, string>();
 
 		// GET
-		foreach (string key in req.QueryString.AllKeys)
+		if (req.RawUrl != null)
 		{
-			var value = req.QueryString[key];
-			if (!string.IsNullOrEmpty(key) && value != null)
+			int p = req.RawUrl.IndexOf('?');
+
+			if (p >= 0)
 			{
-				result[key] = value;
+				string query = req.RawUrl.Substring(p + 1);
+
+				var parsed = System.Web.HttpUtility.ParseQueryString(query);
+
+				foreach (string key in parsed.AllKeys)
+				{
+					var value = parsed[key];
+
+					if (!string.IsNullOrEmpty(key) && value != null)
+					{
+						result[key] = value;
+					}
+				}
 			}
 		}
 
 		// POST
 		if (req.HasEntityBody)
 		{
-			// using (var reader = new StreamReader(req.InputStream, req.ContentEncoding))
 			// multipart/form-data は ContentEncoding が正しく設定されない場合があるため UTF-8 固定で読み込む
 			using (var reader = new StreamReader(req.InputStream, Encoding.UTF8))
 			{
@@ -180,6 +192,7 @@ public class D4S
 					foreach (string key in parsed.AllKeys)
 					{
 						var value = parsed[key];
+
 						if (!string.IsNullOrEmpty(key) && value != null)
 						{
 							result[key] = value;
@@ -191,6 +204,7 @@ public class D4S
 				else if (contentType.StartsWith("multipart/form-data"))
 				{
 					int p = contentType.IndexOf("boundary=");
+
 					if (p >= 0)
 					{
 						string boundary = "--" + contentType.Substring(p + 9);
@@ -206,6 +220,7 @@ public class D4S
 								continue;
 
 							int headerEnd = part.IndexOf("\r\n\r\n");
+
 							if (headerEnd < 0)
 								continue;
 
@@ -215,11 +230,14 @@ public class D4S
 							value = value.TrimEnd('\r', '\n', '-');
 
 							int namePos = header.IndexOf("name=\"");
+
 							if (namePos < 0)
 								continue;
 
 							namePos += 6;
+
 							int nameEnd = header.IndexOf("\"", namePos);
+
 							if (nameEnd < 0)
 								continue;
 

@@ -102,7 +102,11 @@ onMessage("click", "#createDirectoryTreeDiff", async e => {
 
 // openFolderDialog
 onMessage("click", "#openFolderDialog", async () => {
-	const app = "C:\\Users\\isYos\\Desktop\\D4S\\OpenFolderDialog.exe"
-	const res = await fetch("/api/executeProcess?app=" + app)
+	const app          = "OpenFolderDialog.exe"
+	const description  = "ブラウザからローカルのフォルダを選択できます"
+	const selectedPath = "" // フルパスを指定すると、初期選択フォルダになります
+	const res = await fetch(
+		`/api/executeProcess?app=${ app }&args=${ `${ encodeURIComponent(description) } "${ encodeURIComponent(selectedPath) }"`}`
+	)
 	alert(await res.text())
 })
