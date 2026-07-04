@@ -163,7 +163,7 @@ public class D4S
 
 				var parsed = System.Web.HttpUtility.ParseQueryString(query);
 
-				foreach (string key in parsed.AllKeys)
+				foreach (string? key in parsed.AllKeys)
 				{
 					var value = parsed[key];
 
@@ -189,7 +189,7 @@ public class D4S
 				{
 					var parsed = System.Web.HttpUtility.ParseQueryString(body);
 
-					foreach (string key in parsed.AllKeys)
+					foreach (string? key in parsed.AllKeys)
 					{
 						var value = parsed[key];
 
@@ -375,7 +375,7 @@ public class D4S
 
 		// routing
 		var key = Tuple.Create(method, url);
-		Func<HttpListenerContext, Task> handler;
+		Func<HttpListenerContext, Task>? handler;
 
 		if (_routes.TryGetValue(key, out handler))
 		{
