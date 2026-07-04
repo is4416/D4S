@@ -30,9 +30,11 @@ public static class D4SHandlers
 	// ExecuteProcess
 	// ---------- ---------- ----------
 	/**
-	* [app]  外部 exe のパス
-	* [args] 外部 exe に渡す引数
-	*/
+	 * 外部アプリケーションの起動
+	 *
+	 * @param {string} app  - アプリケーションへのパス
+	 * @param {string} args - パラメータ JSON配列を文字列変換しても良い
+	 */
 	public static Func<HttpListenerContext, Task> ExecuteProcess(D4S server)
 	{
 		return ctx => {
@@ -148,8 +150,10 @@ public static class D4SHandlers
 	// SaveToFile
 	// ---------- ---------- ----------
 	/**
-	 * [data] を [path] で指定した場所に保存する
-	 * とりあえずテキストデータだけを想定
+	 * テキストをファイルに保存する
+	 *
+	 * @param {string} data - 保存するテキスト
+	 * @@aram {string} path - 保存先へのパス
 	 */
 	public static Func<HttpListenerContext, Task> SaveToFile(D4S server)
 	{
@@ -192,7 +196,9 @@ public static class D4SHandlers
 	// LoadFromFile
 	// ---------- ---------- ----------
 	/**
-	 * [path] からデータを取得
+	 * ファイルからデータを取得
+	 *
+	 * @param {string} path - ファイルへのパス
 	 */
 	public static Func<HttpListenerContext, Task> LoadFromFile(D4S server)
 	{
@@ -223,7 +229,9 @@ public static class D4SHandlers
 	// CreateDirectoryTree
 	// ---------- ---------- ----------
 	/*
-	 * [path] で指定したディレクトリパスから、JSONツリーを作成する
+	 * ディレクトリ構造からJSONツリーを作成
+	 *
+	 * @param {string} path - ルートディレクトリへのパス
 	 */
 	public static Func<HttpListenerContext, Task> CreateDirectoryTree(D4S server)
 	{
@@ -252,8 +260,9 @@ public static class D4SHandlers
 	// ---------- ---------- ----------
 	/*
 	 * 作成済みの JSONツリーを差分更新する
-	 * [path] ディレクトリパス
-	 * [json] 更新前の JSON データ
+	 *
+	 * @param {string} path - ルートディレクトリへのパス
+	 * @param {JsonDirectoryData} json - 更新前のJSONツリーデータ
 	 */
 	public static Func<HttpListenerContext, Task> CreateDirectoryTreeDiff(D4S server)
 	{
@@ -292,8 +301,10 @@ public static class D4SHandlers
 	// pathCombine
 	// ---------- ---------- ----------
 	/**
-	 * パス要素を結合してフルパスを返す
-	 * [parts] パス要素のJSON配列
+	 * パーツを結合してフルパスに変換する
+	 * Path.Combineを使用するため、区切り文字等の差が吸収できる
+	 *
+	 * @param {string} parts - パーツ JSON配列を文字列変換したもの
 	 */
 	public static Func<HttpListenerContext, Task> PathCombine(D4S server)
 	{
