@@ -41,6 +41,7 @@ public static class D4SHandlers
 			var app  = param.ContainsKey("app")  ? param["app"]  : "";
 			var args = param.ContainsKey("args") ? param["args"] : "";
 
+			// 引数チェック
 			if (app == "")
 			{
 				return server.WriteTextAsync(
@@ -48,6 +49,27 @@ public static class D4SHandlers
 					"parameter 'app' is required",
 					statusCode: 400
 				);
+			}
+
+			// args が配列JSONの場合は、テキストに結合
+			try
+			{
+				var array = Json.Parse<string[]>(args);
+
+				string buffer = "";
+				foreach(string item in array)
+				{
+					if (buffer.Length > 0)
+					{
+						buffer += " ";
+					}
+					buffer += "\"" + item.Replace("\"", "\\\"") + "\"";
+				}
+
+				args = buffer;
+			}
+			catch
+			{
 			}
 
 			// 相対パスから絶対パスへの変換
