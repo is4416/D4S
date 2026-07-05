@@ -324,4 +324,17 @@ public static class D4SHandlers
 			}
 		};
 	}
+
+	// ---------- ---------- ----------
+	// GetSeparator
+	// ---------- ---------- ----------
+	/**
+	 * セパレータ文字を返す
+	 */
+	public static Func<HttpListenerContext, Task> GetSeparator(D4S server)
+	{
+		return ctx => {
+			return server.WriteTextAsync(ctx, Path.DirectorySeparatorChar.ToString());
+		};
+	}
 }

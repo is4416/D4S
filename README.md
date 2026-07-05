@@ -265,6 +265,7 @@ public static class D4SHandlers
 	public static Func<HttpListenerContext, Task> CreateDirectoryTree(D4S server);
 	public static Func<HttpListenerContext, Task> CreateDirectoryTreeDiff(D4S server);
 	public static Func<HttpListenerContext, Task> PathCombine(D4S server);
+	public static Func<HttpListenerContext, Task> GetSeparator(D4S server);
 }
 ```
 
@@ -275,6 +276,7 @@ public static class D4SHandlers
 - CreateDirectoryTree    : `path` のディレクトリツリーを取得する（空文字・相対パスは exe ファイル基準）
 - CreateDirectoryTreeDiff: `path` の現在の状態に合わせて `json` を差分更新する（空文字・相対パスは exe ファイル基準）
 - PathCombine            : JSON 配列 `parts` を Path.Combine() で結合し、フルパスを返す
+- GetSeparator           : セパレータ文字を返す
 
 **CreateDirectoryTree / CreateDirectoryTreeDiff**
 - `path` を省略または空文字にした場合は、exe ファイルが配置されたフォルダを対象とします

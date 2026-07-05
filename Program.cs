@@ -42,6 +42,7 @@ class Program
 		server.AddRoute(HttpMethod.POST, "/api/loadFromFile", D4SHandlers.LoadFromFile(server)); // path
 		server.AddRoute(HttpMethod.POST, "/api/createDirectoryTree", D4SHandlers.CreateDirectoryTree(server)); // path
 		server.AddRoute(HttpMethod.POST, "/api/createDirectoryTreeDiff", D4SHandlers.CreateDirectoryTreeDiff(server)); // path, json
+		server.AddRoute(HttpMethod.Get, "/api/getSeparator", D4SHandlers.GetSeparator(server));
 
 		// ブラウザを開く (不要であれば省略可)
 		Process.Start(address);
