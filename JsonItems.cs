@@ -2,152 +2,6 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 
-#if NET
-	using System.Text.Json;
-#else
-	using System.Web.Script.Serialization;
-#endif
-
-// ---------- ---------- ---------- ---------- ----------
-// Json
-// ---------- ---------- ---------- ---------- ----------
-
-public static class Json
-{
-	#if NET
-	// private: static
-	// ---------- ---------- ----------
-	// ConvertJsonElement
-	// ---------- ---------- ----------
-	/**
-	 * JsonElement を Dictionary<string, object> / List<object> に変換
-	 * System.Text.Json は、Dictonary<string, object> を <string, JsonElement> として復元するため
-	 * JavaScriptSerializer と互換になるよう変換する
-	 */
- 	private static object ConvertJsonElement(JsonElement element)
-	{
-		switch (element.ValueKind)
-		{
-			case JsonValueKind.Object:
-			{
-				var dict = new Dictionary<string, object>();
-
-				foreach (var prop in element.EnumerateObject())
-				{
-					dict[prop.Name] = ConvertJsonElement(prop.Value)!;
-				}
-
-				return dict;
-			}
-
-			case JsonValueKind.Array:
-			{
-				var list = new List<object>();
-
-				foreach (var item in element.EnumerateArray())
-				{
-					list.Add(ConvertJsonElement(item)!);
-				}
-
-				return list;
-			}
-
-			case JsonValueKind.String:
-				return element.GetString()!;
-
-			case JsonValueKind.Number:
-			{
-				long l;
-				if (element.TryGetInt64(out l))
-				{
-					return l;
-				}
-
-				return element.GetDouble();
-			}
-
-			case JsonValueKind.True:
-				return true;
-
-			case JsonValueKind.False:
-				return false;
-
-			case JsonValueKind.Null:
-				return null!;
-
-			default:
-				return null!;
-		}
-	}
-	#endif
-
-	// public: static
-	// ---------- ---------- ----------
-	// Stringify
-	// ---------- ---------- ----------
-	/**
-	 * オブジェクトを JSON 化する
-	 */
-	public static string Stringify(object obj)
-	{
-		#if NET
-			return JsonSerializer.Serialize(obj);
-		#else
-			var serializer            = new JavaScriptSerializer();
-			serializer.MaxJsonLength  = int.MaxValue;
-			serializer.RecursionLimit = 100;
-			return serializer.Serialize(obj);
-		#endif
-	}
-
-	// public: static
-	// ---------- --------------------
-	// Parse
-	// ---------- ---------- ----------
-	/**
-	* JSON文字列をオブジェクト化する
-	*/
-	public static Dictionary<string, object> Parse(string json)
-	{
-		#if NET
-			JsonElement element = JsonSerializer.Deserialize<JsonElement>(json);
-			return (Dictionary<string, object>)ConvertJsonElement(element);
-		#else
-			var serializer            = new JavaScriptSerializer();
-			serializer.MaxJsonLength  = int.MaxValue;
-			serializer.RecursionLimit = 100;
-			return (Dictionary<string, object>)serializer.DeserializeObject(json);
-		#endif
-	}
-
-	// public: static overload
-	// ---------- ---------- ----------
-	// Parse
-	// ---------- ---------- ----------
-	/**
-	* JSON文字列を指定した型に変換する
-	*/
-	public static T Parse<T>(string json)
-	{
-		#if NET
-			// Dictionary<string, object> は JavaScriptSerializer と同じ挙動にする
-			if (typeof(T) == typeof(Dictionary<string, object>))
-			{
-				JsonElement element = JsonSerializer.Deserialize<JsonElement>(json);
-				object result = (Dictionary<string, object>)ConvertJsonElement(element);
-				return (T) result;
-			}
-
-			return JsonSerializer.Deserialize<T>(json)!;
-		#else
-			var serializer            = new JavaScriptSerializer();
-			serializer.MaxJsonLength  = int.MaxValue;
-			serializer.RecursionLimit = 100;
-			return serializer.Deserialize<T>(json);
-		#endif
-	}
-}
-
 // ---------- ---------- ---------- ---------- ----------
 // JsonItem
 // ---------- ---------- ---------- ---------- ----------
@@ -363,7 +217,8 @@ public class JsonDirectory : JsonItem
 			{
 				string key = f.Name;
 
-				if (files.TryGetValue(key, out var value))
+				object value;
+				if (files.TryGetValue(key, out value))
 				{
 					// update
 					var item = (Dictionary<string, object>) value;
@@ -428,7 +283,8 @@ public class JsonDirectory : JsonItem
 
 				string key = d.Name;
 
-				if (directories.TryGetValue(key, out var value))
+				object value;
+				if (directories.TryGetValue(key, out value))
 				{
 					// update
 					var item = (Dictionary<string, object>) value;

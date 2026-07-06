@@ -2,8 +2,9 @@
 
 .NET Framework 4.0 標準機能だけで動作する、フロントエンド開発者向けの軽量ローカルWebサーバーです
 
-フロントエンド開発を中心に、バックエンドは AddRoute に必要な処理を書くだけで利用できます  
-静的ファイル配信や HTTP リクエスト処理は D4S が担当します
+フロントエンド開発向けに設計されており、バックエンドは AddRoute に必要な処理を書くだけで利用できます
+
+静的ファイル配信や HTTP リクエストの処理は D4S が担当します
 
 Windows のネイティブ機能とも連携しやすく、フォルダ選択ダイアログやエクスプローラーの起動、任意の EXE の実行などをシンプルな API として利用できます
 
@@ -16,7 +17,7 @@ D4S/
  ├ D4S.cs (ライブラリ本体)
  │
  ├ Program.cs (サンプル)
- ├ Json.cs (サンプルで使用する補助クラス)
+ ├ JsonItems.cs (サンプルで使用する補助クラス)
  ├ D4SHandlers.cs (サンプルハンドラ)
  │
  └ README.md (README ファイル)
@@ -24,19 +25,19 @@ D4S/
 
 ライブラリ本体は `D4S.cs` のみです。
 
-`Json.cs` は JSON を扱うための補助クラス、  
 `D4SHandlers.cs` は `AddRoute` に登録できるハンドラのサンプル実装です。
 
-- [Program.cs](#programcs)
-- [Json.cs](#jsoncs)
 - [D4S.cs](#d4scs)
+- [Program.cs](#programcs)
+- [JsonItems.cs](#jsonitemscs)
 - [D4SHandlers.cs](#d4shandlerscs)
 
 ## 特徴
 
-- 単一ファイルライブラリ (`D4S.cs`)
+- 単一ファイルライブラリ (D4S.cs)
 - 外部ライブラリ不要
 - .NET Framework 4.0 標準機能のみで動作
+- 組み込み API (ファイル操作・プロセス実行など)
 - 静的ファイル配信
 - GET / POST ルーティング
 - JSON レスポンス
@@ -46,7 +47,9 @@ D4S/
 
 ## Build
 
-.NET Framework 4.0 に付属する `csc` だけでビルドできます
+.NET Framework 4.0 に付属する `csc` だけでビルドできます。
+
+.NET SDK や外部ライブラリは不要です。
 
 最小構成
 
@@ -54,7 +57,7 @@ D4S/
 csc Program.cs D4S.cs
 ```
 
-サンプルを利用する場合は、Json.cs と D4SHandlers.cs も一緒にコンパイルしてください
+サンプルを利用する場合は、JsonItems.cs と D4SHandlers.cs も一緒にコンパイルしてください
 
 ---
 
@@ -70,23 +73,7 @@ server.Start().Wait();
 
 ## API Reference
 
-### Program.cs
-
-**Program**
-
-エントリーポイントです。  
-基本的な使用例は `Program.cs` を参照してください。
-
-```csharp
-class Program
-{
-	static void Main();
-}
-```
-
----
-
-### Json.cs
+### D4S.cs
 
 **Json**
 
@@ -101,59 +88,6 @@ public static class Json
 	public static T Parse<T>(string json);
 }
 ```
-
-**JsonItem**
-
-JSON形式に変換可能なオブジェクトの基底クラス
-
-```csharp
-public class JsonItem
-{
-	public JsonItem(FileSystemInfo info);
-	public virtual Dictionary<string, object> ToObject();
-}
-```
-
-**JsonFile : JsonItem**
-
-JSON形式に変換可能なファイル用オブジェクト
-
-```csharp
-public class JsonFile : JsonItem
-{
-	public JsonFile(FileInfo info);
-	public override Dictionary<string, object> ToObject();
-}
-```
-
-**JsonDirectory : JsonItem**
-
-JSON形式に変換可能なディレクトリ用オブジェクト
-
-```csharp
-public class JsonDirectory : JsonItem
-{
-	public JsonDirectory(DirectoryInfo info, int depth = -1);
-	public static Dictionary<string, object> Diff(Dictionary<string, object> json, DirectoryInfo info);
-	public override Dictionary<string, object> ToObject();
-}
-```
-
-**JsonDirectory**
-
-- depth: 子ディレクトリを再帰的に取得する深さ
-- `-1`: 全階層取得 (規定値)
-- `0` : 子ディレクトリを取得しない (ファイルのみ)
-- `1`以上 : 指定した階層まで取得
-
-**Diff**
-
-既存のディレクトリツリー JSON オブジェクトを現在のディレクトリの状態へ更新します  
-変更があったファイル・ディレクトリのみ更新し、変更のないオブジェクトは再利用します
-
----
-
-### D4S.cs
 
 **HttpMethod**
 
@@ -206,6 +140,13 @@ D4SHandlers に含まれるファイル・ディレクトリを扱うハンド�
 - Start         : サーバーを起動します
 - Stop          : サーバーを停止します
 
+**組み込みAPI**
+
+- GetSeparator  : GET  "/api/getSeparator"   区切り文字を取得
+- LoadFromFile  : POST "/api/loadFromFile"   `path` で指定したファイルを取得
+- SaveToFile    : POST "/api/saveToFile"     `data` で指定したテキストを `path` へ保存
+- ExecuteProcess: POST "/api/executeProcess" `app` アプリケーションを `args` 引数付きで実行
+
 **D4SLog**
 
 開発時に利用できる簡易的なロガーです
@@ -227,15 +168,9 @@ public static class D4SLog
 
 ## ルート追加例
 
-APIを追加する場合は `D4S.AddRoute` を利用してください
+API を追加する場合は `D4S.AddRoute` を利用してください
 
-以下の例では
-
-- D4S を作成
-- ルートを追加
-- サーバーを起動
-
-しています
+以下の例では、D4S を作成し、ルートを追加してサーバーを起動します。
 
 ```csharp
 D4S server = new D4S("http://localhost:8000/", "dist");
@@ -251,6 +186,75 @@ server.Start().Wait();
 
 ---
 
+### Program.cs
+
+**Program**
+
+エントリーポイントです。  
+基本的な使用例は `Program.cs` を参照してください。
+
+```csharp
+class Program
+{
+	static void Main();
+}
+```
+
+---
+
+### JsonItems.cs
+
+**JsonItem**
+
+JSON形式に変換可能なオブジェクトの基底クラス
+
+```csharp
+public class JsonItem
+{
+	public JsonItem(FileSystemInfo info);
+	public virtual Dictionary<string, object> ToObject();
+}
+```
+
+**JsonFile : JsonItem**
+
+JSON形式に変換可能なファイル用オブジェクト
+
+```csharp
+public class JsonFile : JsonItem
+{
+	public JsonFile(FileInfo info);
+	public override Dictionary<string, object> ToObject();
+}
+```
+
+**JsonDirectory : JsonItem**
+
+JSON形式に変換可能なディレクトリ用オブジェクト
+
+```csharp
+public class JsonDirectory : JsonItem
+{
+	public JsonDirectory(DirectoryInfo info, int depth = -1);
+	public static Dictionary<string, object> Diff(Dictionary<string, object> json, DirectoryInfo info);
+	public override Dictionary<string, object> ToObject();
+}
+```
+
+**JsonDirectory**
+
+- depth: 子ディレクトリを再帰的に取得する深さ
+- `-1`: 全階層取得 (規定値)
+- `0` : 子ディレクトリを取得しない (ファイルのみ)
+- `1`以上 : 指定した階層まで取得
+
+**Diff**
+
+既存のディレクトリツリー JSON オブジェクトを現在のディレクトリの状態へ更新します  
+変更があったファイル・ディレクトリのみ更新し、変更のないオブジェクトは再利用します
+
+---
+
 ### D4SHandlers.cs
 
 `D4S.AddRoute` に登録できるハンドラのサンプル集
@@ -259,24 +263,14 @@ server.Start().Wait();
 public static class D4SHandlers
 {
 	public static Func<HttpListenerContext, Task> Hello(D4S server);
-	public static Func<HttpListenerContext, Task> ExecuteProcess(D4S server);
-	public static Func<HttpListenerContext, Task> SaveToFile(D4S server);
-	public static Func<HttpListenerContext, Task> LoadFromFile(D4S server);
 	public static Func<HttpListenerContext, Task> CreateDirectoryTree(D4S server);
 	public static Func<HttpListenerContext, Task> CreateDirectoryTreeDiff(D4S server);
-	public static Func<HttpListenerContext, Task> PathCombine(D4S server);
-	public static Func<HttpListenerContext, Task> GetSeparator(D4S server);
 }
 ```
 
 - Hello                  : ハンドラ実装例
-- ExecuteProcess         : `app` を `args` 付きで実行する（相対パスは exe ファイル基準）
-- SaveToFile             : `path` に `data` を保存する（相対パスは exe ファイル基準）
-- LoadFromFile           : `path` のファイルを読み込む（相対パスは exe ファイル基準）
 - CreateDirectoryTree    : `path` のディレクトリツリーを取得する（空文字・相対パスは exe ファイル基準）
 - CreateDirectoryTreeDiff: `path` の現在の状態に合わせて `json` を差分更新する（空文字・相対パスは exe ファイル基準）
-- PathCombine            : JSON 配列 `parts` を Path.Combine() で結合し、フルパスを返す
-- GetSeparator           : セパレータ文字を返す
 
 **CreateDirectoryTree / CreateDirectoryTreeDiff**
 - `path` を省略または空文字にした場合は、exe ファイルが配置されたフォルダを対象とします

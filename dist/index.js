@@ -22,8 +22,15 @@ onMessage("click", "#hello", async () => {
 
 // executeProcess
 onMessage("click", "#executeProcess", async () => {
-	const app = "notepad"
-	const res = await fetch("/api/executeProcess?app=" + app)
+	const data = new FormData()
+
+	data.append("app", "notepad")
+
+	const res = await fetch("/api/executeProcess", {
+		method: "POST",
+		body  : data
+	})
+
 	alert(await res.text())
 })
 
@@ -105,8 +112,16 @@ onMessage("click", "#openFolderDialog", async () => {
 	const app          = "OpenFolderDialog.exe"
 	const description  = "ブラウザからローカルのフォルダを選択できます"
 	const selectedPath = "" // フルパスを指定すると、初期選択フォルダになります
-	const res = await fetch(
-		`/api/executeProcess?app=${ app }&args=${ `${ encodeURIComponent(description) } "${ encodeURIComponent(selectedPath) }"`}`
-	)
+
+	const data = new FormData()
+
+	data.append("app", app)
+	data.append("args", JSON.stringify([description, selectedPath]))
+
+	const res = await fetch("/api/executeProcess", {
+		method: "POST",
+		body  : data
+	})
+
 	alert(await res.text())
 })

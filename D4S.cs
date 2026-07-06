@@ -4,6 +4,60 @@ using System.Net;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading.Tasks;
+using System.Web.Script.Serialization;
+using System.Diagnostics;
+
+// ---------- ---------- ---------- ---------- ----------
+// Json
+// ---------- ---------- ---------- ---------- ----------
+
+public static class Json
+{
+	// public: static
+	// ---------- ---------- ----------
+	// Stringify
+	// ---------- ---------- ----------
+	/**
+	 * オブジェクトを JSON 化する
+	 */
+	public static string Stringify(object obj)
+	{
+		var serializer            = new JavaScriptSerializer();
+		serializer.MaxJsonLength  = int.MaxValue;
+		serializer.RecursionLimit = 100;
+		return serializer.Serialize(obj);
+	}
+
+	// public: static
+	// ---------- --------------------
+	// Parse
+	// ---------- ---------- ----------
+	/**
+	* JSON文字列をオブジェクト化する
+	*/
+	public static Dictionary<string, object> Parse(string json)
+	{
+		var serializer            = new JavaScriptSerializer();
+		serializer.MaxJsonLength  = int.MaxValue;
+		serializer.RecursionLimit = 100;
+		return (Dictionary<string, object>)serializer.DeserializeObject(json);
+	}
+
+	// public: static overload
+	// ---------- ---------- ----------
+	// Parse
+	// ---------- ---------- ----------
+	/**
+	* JSON文字列を指定した型に変換する
+	*/
+	public static T Parse<T>(string json)
+	{
+		var serializer            = new JavaScriptSerializer();
+		serializer.MaxJsonLength  = int.MaxValue;
+		serializer.RecursionLimit = 100;
+		return serializer.Deserialize<T>(json);
+	}
+}
 
 // ---------- ---------- ---------- ---------- ----------
 // HttpMethod
@@ -54,6 +108,224 @@ public class D4S
 		}
 
 		_listener.Prefixes.Add(address);
+
+		AddRoute(HttpMethod.GET, "/api/getSeparator", GetSeparator(this));
+		AddRoute(HttpMethod.POST, "/api/executeProcess", ExecuteProcess(this));
+		AddRoute(HttpMethod.POST, "/api/saveToFile", SaveToFile(this));
+		AddRoute(HttpMethod.POST, "/api/loadFromFile", LoadFromFile(this));
+	}
+
+	// ---------- ---------- ----------
+	// GetSeparator
+	// ---------- ---------- ----------
+	/**
+	 * セパレータ文字を返す
+	 */
+	private static Func<HttpListenerContext, Task> GetSeparator(D4S server)
+	{
+		return ctx => {
+			return server.WriteTextAsync(ctx, Path.DirectorySeparatorChar.ToString());
+		};
+	}
+
+	// private: static
+	// ---------- ---------- ----------
+	// ExcuteProcess
+	// ---------- ---------- ----------
+	/**
+	 * 外部アプリケーションの起動
+	 *
+	 * @param {string} app  - アプリケーションへのパス
+	 * @param {string} args - パラメータ JSON配列を文字列変換しても良い
+	 */
+	private static Func<HttpListenerContext, Task> ExecuteProcess(D4S server)
+	{
+		return ctx => {
+			var param = D4S.GetParams(ctx);
+
+			var app  = param.ContainsKey("app")  ? param["app"]  : "";
+			var args = param.ContainsKey("args") ? param["args"] : "";
+
+			// 引数チェック
+			if (app == "")
+			{
+				return server.WriteTextAsync(
+					ctx,
+					"parameter 'app' is required",
+					statusCode: 400
+				);
+			}
+
+			// args が配列JSONの場合は、テキストに結合
+			try
+			{
+				var array = Json.Parse<string[]>(args);
+
+				string buffer = "";
+				foreach(string item in array)
+				{
+					if (buffer.Length > 0)
+					{
+						buffer += " ";
+					}
+					buffer += "\"" + item.Replace("\"", "\\\"") + "\"";
+				}
+
+				args = buffer;
+			}
+			catch
+			{
+			}
+
+			// 相対パスから絶対パスへの変換
+			if (!Path.IsPathRooted(app))
+			{
+				var local = Path.GetFullPath(
+					Path.Combine(AppDomain.CurrentDomain.BaseDirectory, app)
+				);
+				if (File.Exists(local))
+				{
+					app = local;
+				}
+			}
+
+			try
+			{
+				var info = new ProcessStartInfo
+				{
+					FileName               = app,
+					Arguments              = args,
+					UseShellExecute        = false,
+					RedirectStandardOutput = true,
+					RedirectStandardError  = true,
+					CreateNoWindow         = true
+				};
+
+				var process = Process.Start(info);
+				if (process == null)
+				{
+					return server.WriteTextAsync(
+						ctx,
+						"Failed to start process.",
+						statusCode: 500
+					);
+				}
+
+				using (process)
+				{
+					var outputTask = process.StandardOutput.ReadToEndAsync();
+					var errorTask  = process.StandardError.ReadToEndAsync();
+
+					if (!process.WaitForExit(30000))
+					{
+						process.Kill();
+
+						return server.WriteTextAsync(
+							ctx,
+							"Process timeout.",
+							statusCode: 500
+						);
+					}
+
+					var output = outputTask.Result;
+					var error  = errorTask.Result;
+
+					if (!string.IsNullOrEmpty(error))
+					{
+						return server.WriteTextAsync(ctx, error, statusCode: 500);
+					}
+
+					return server.WriteTextAsync(ctx, output);
+				}
+			}
+			catch (Exception err)
+			{
+				return server.WriteTextAsync(
+					ctx,
+					err.Message,
+					statusCode: 500
+				);
+			}
+		};
+	}
+
+	// ---------- ---------- ----------
+	// SaveToFile
+	// ---------- ---------- ----------
+	/**
+	 * テキストをファイルに保存する
+	 *
+	 * @param {string} data - 保存するテキスト
+	 * @param {string} path - 保存先へのパス
+	 */
+	private static Func<HttpListenerContext, Task> SaveToFile(D4S server)
+	{
+		return ctx => {
+			var param = D4S.GetParams(ctx);
+			var data  = param.ContainsKey("data") ? param["data"] : "";
+			var path  = param.ContainsKey("path") ? param["path"] : "";
+
+			if (
+				path == ""
+			)
+			{
+				return server.WriteTextAsync(ctx, "error: saveToFile path = " + path, statusCode: 400);
+			}
+
+			if (!Path.IsPathRooted(path))
+			{
+				path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path);
+			}
+
+			var parent = Path.GetDirectoryName(path);
+
+			if (!string.IsNullOrEmpty(parent)) {
+				Directory.CreateDirectory(parent);
+			}
+
+			try
+			{
+				File.WriteAllText(path, data, Encoding.UTF8);
+				return server.WriteTextAsync(ctx, "success");
+			}
+			catch (Exception err)
+			{
+				return server.WriteTextAsync(ctx, err.Message, statusCode: 400);
+			}
+		};
+	}
+
+	// ---------- ---------- ----------
+	// LoadFromFile
+	// ---------- ---------- ----------
+	/**
+	 * ファイルからデータを取得
+	 *
+	 * @param {string} path - ファイルへのパス
+	 */
+	private static Func<HttpListenerContext, Task> LoadFromFile(D4S server)
+	{
+		return ctx => {
+			var param = D4S.GetParams(ctx);
+			var path  = param.ContainsKey("path") ? param["path"] : "";
+
+			if (path == "")
+			{
+				return server.WriteTextAsync(ctx, "error: loadFromFile path = " + path, statusCode: 400);
+			}
+
+			if (!Path.IsPathRooted(path))
+			{
+				path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path);
+			}
+
+			if (!File.Exists(path))
+			{
+				return server.WriteTextAsync(ctx, "error: loadFromFile path = " + path, statusCode: 403);
+			}
+
+			return server.WriteFileAsync(ctx, path);
+		};
 	}
 
 	// private: static
@@ -163,7 +435,7 @@ public class D4S
 
 				var parsed = System.Web.HttpUtility.ParseQueryString(query);
 
-				foreach (string? key in parsed.AllKeys)
+				foreach (var key in parsed.AllKeys)
 				{
 					var value = parsed[key];
 
@@ -189,7 +461,7 @@ public class D4S
 				{
 					var parsed = System.Web.HttpUtility.ParseQueryString(body);
 
-					foreach (string? key in parsed.AllKeys)
+					foreach (var key in parsed.AllKeys)
 					{
 						var value = parsed[key];
 
@@ -375,7 +647,7 @@ public class D4S
 
 		// routing
 		var key = Tuple.Create(method, url);
-		Func<HttpListenerContext, Task>? handler;
+		Func<HttpListenerContext, Task> handler;
 
 		if (_routes.TryGetValue(key, out handler))
 		{
