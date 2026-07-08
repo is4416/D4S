@@ -324,7 +324,7 @@ public class D4S
 				return server.WriteTextAsync(ctx, "error: loadFromFile path = " + path, statusCode: 403);
 			}
 
-			return server.WriteFileAsync(ctx, path);
+			return server.WriteFileAsync(ctx, path, true);
 		};
 	}
 
@@ -583,8 +583,13 @@ public class D4S
 	// ---------- ---------- ----------
 	/**
 	 * ファイルをレスポンスに書き込む
+	 * @param attachment true の場合はダウンロードとして送信する
 	 */
-	public async Task WriteFileAsync(HttpListenerContext ctx, string path)
+	public async Task WriteFileAsync(
+		HttpListenerContext ctx,
+		string path,
+		bool   attachment = false
+	)
 	{
 		var res = ctx.Response;
 
@@ -594,13 +599,21 @@ public class D4S
 			return;
 		}
 
-		string mimeType = GetMimeType(path);
-
 		using (var fs = File.OpenRead(path))
 		using (var stream = res.OutputStream)
 		{
-			res.ContentType = mimeType;
+			res.ContentType = GetMimeType(path);
 			res.ContentLength64 = fs.Length;
+
+			if (attachment)
+			{
+				string fileName = Path.GetFileName(path);
+
+				res.AddHeader(
+					"Content-Disposition",
+					"attachment; filename*=UTF-8''" + Uri.EscapeDataString(fileName)
+				);
+			}
 
 			await fs.CopyToAsync(stream);
 		}
