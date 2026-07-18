@@ -579,6 +579,34 @@ public class D4S
 
 	// public
 	// ---------- ---------- ----------
+	// WriteStreamAsync
+	// ---------- ---------- ----------
+	/**
+	* Stream をレスポンスに書き込む
+	*/
+	public async Task WriteStreamAsync(
+		HttpListenerContext ctx,
+		Stream stream,
+		string mimeType = "application/octet-stream"
+	)
+	{
+		var res = ctx.Response;
+
+		res.ContentType = mimeType;
+
+		if (stream.CanSeek)
+		{
+			res.ContentLength64 = stream.Length;
+		}
+
+		using (var output = res.OutputStream)
+		{
+			await stream.CopyToAsync(output);
+		}
+	}
+
+	// public
+	// ---------- ---------- ----------
 	// WriteFileAsync
 	// ---------- ---------- ----------
 	/**

@@ -19,6 +19,8 @@ D4S/
  ├ Program.cs (サンプル)
  ├ JsonItems.cs (サンプルで使用する補助クラス)
  ├ D4SHandlers.cs (サンプルハンドラ)
+ ├ D4SShell.cs (Windows Shell を利用する API)
+ ├ D4SShellHandlers.cs (D4SShell 用 サンプルハンドラ)
  │
  └ README.md (README ファイル)
 ```
@@ -31,6 +33,8 @@ D4S/
 - [Program.cs](#programcs)
 - [JsonItems.cs](#jsonitemscs)
 - [D4SHandlers.cs](#d4shandlerscs)
+- [D4SShell.cs](#d4sshellcs)
+- [D4SShellHandlers.cs](#d4sshellhandlerscs)
 
 ## 特徴
 
@@ -42,6 +46,7 @@ D4S/
 - GET / POST ルーティング
 - JSON レスポンス
 - MIME タイプ自動判定
+- Windows Shell 連携
 
 ---
 
@@ -114,6 +119,12 @@ public class D4S
 	public static string GetMimeType(string path);
 	public static Dictionary<string, string> GetParams(HttpListenerContext ctx);
 
+	public Task WriteStreamAsync
+	(
+		HttpListenerContext ct,
+		Stream stream,
+		string mimeType = "application/octet-stream"
+	);
 	public Task WriteTextAsync
 	(
 		HttpListenerContext ctx,
@@ -121,7 +132,11 @@ public class D4S
 		string mimeType   = "text/plain; charset=utf-8",
 		int    statusCode = 200
 	);
-	public Task WriteFileAsync(HttpListenerContext ctx, string path);
+	public Task WriteFileAsync(
+		HttpListenerContext ctx,
+		string path,
+		bool   attachment = false
+	);
 
 	public void AddRoute(HttpMethod method, string url, Func<HttpListenerContext, Task> handler);
 	public Task Start();
@@ -132,13 +147,14 @@ public class D4S
 コンストラクタで `rootPath` を省略した場合は、exe ファイルが配置されたフォルダがドキュメントルートとなります  
 D4SHandlers に含まれるファイル・ディレクトリを扱うハンドラも、相対パスは exe ファイルが配置されたフォルダを基準として扱います
 
-- GetMimeType   : 拡張子から MIME タイプを取得します
-- GetParams     : GET または POST のパラメータを取得します
-- WriteTextAsync: レスポンスにテキストを書き込みます
-- WriteFileAsync: 指定したファイルをレスポンスとして返します
-- AddRoute      : ルートを追加します
-- Start         : サーバーを起動します
-- Stop          : サーバーを停止します
+- GetMimeType     : 拡張子から MIME タイプを取得します
+- GetParams       : GET または POST のパラメータを取得します
+- WriteStreamAsync: Stream の内容をレスポンスとして返します
+- WriteTextAsync  : レスポンスにテキストを書き込みます
+- WriteFileAsync  : 指定したファイルをレスポンスとして返します
+- AddRoute        : ルートを追加します
+- Start           : サーバーを起動します
+- Stop            : サーバーを停止します
 
 **組み込みAPI**
 
@@ -275,6 +291,45 @@ public static class D4SHandlers
 **CreateDirectoryTree / CreateDirectoryTreeDiff**
 - `path` を省略または空文字にした場合は、exe ファイルが配置されたフォルダを対象とします
 - 相対パスを指定した場合も、exe ファイルが配置されたフォルダを基準として解決されます
+
+---
+
+### D4SShell.cs
+
+Windows Shell を利用する API
+
+```csharp
+public enum IconSize
+{
+	Small   = 16,
+	Normal  = 24,
+	Big     = 32,
+	Bigger  = 48,
+	Biggest = 256
+}
+
+public static class D4SShell
+{
+	public static Bitmap GetIcon(string path, IconSize size = IconSize.Normal);
+}
+```
+
+- GetIcon: 指定されたパスのアイコンを取得する
+
+---
+
+### D4SShellHandlers.cs
+
+`D4SShell` を利用するサンプルハンドラ
+
+```csharp
+public static class D4SShellHandlers
+{
+	public static Func<HttpListenerContext, Task> GetIcon(D4S server);
+}
+```
+
+- GetIcon: `path` に対応する Windows Shell アイコンを PNG として取得する
 
 ---
 
