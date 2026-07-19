@@ -51,8 +51,12 @@ public static class D4SHandlers
 				return server.WriteTextAsync(ctx, "{}", "application/json", 403);
 			}
 
-			var obj = new JsonDirectory(new DirectoryInfo(path));
-			return server.WriteTextAsync(ctx, Json.Stringify(obj.ToObject()), "application/json");
+			var dInfo = new DirectoryInfo(path);
+			var obj   = new JsonDirectory(dInfo).ToObject();
+
+			obj["path"] = dInfo.FullName; // 追加
+
+			return server.WriteTextAsync(ctx, Json.Stringify(obj), "application/json");
 		};
 	}
 

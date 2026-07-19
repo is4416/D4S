@@ -310,12 +310,12 @@ public class JsonDirectory : JsonItem
 		return json;
 	}
 
-	// private
+	// public: override
 	// ---------- ---------- ----------
-	// ToObjectCore
+	// ToObject
 	// ---------- ---------- ----------
 
-	private Dictionary<string, object> ToObjectCore()
+	public override Dictionary<string, object> ToObject()
 	{
 		var result = base.ToObject();
 
@@ -334,26 +334,12 @@ public class JsonDirectory : JsonItem
 
 		foreach (var kv in _directories)
 		{
-			directories[kv.Key] = kv.Value.ToObjectCore();
+			directories[kv.Key] = kv.Value.ToObject();
 		}
 
 		result["directories"] = directories;
 
 		// result
-		return result;
-	}
-
-	// public: override
-	// ---------- ---------- ----------
-	// ToObject
-	// ---------- ---------- ----------
-
-	public override Dictionary<string, object> ToObject()
-	{
-		var result = ToObjectCore();
-
-		result["path"] = ((DirectoryInfo)_info).FullName;
-
 		return result;
 	}
 }
