@@ -168,7 +168,15 @@ public class D4S
 					{
 						buffer += " ";
 					}
-					buffer += "\"" + item.Replace("\"", "\\\"") + "\"";
+
+					if (item.StartsWith("/") || item.StartsWith("-"))
+					{
+						buffer += item;
+					}
+					else
+					{
+						buffer += "\"" + item.Replace("\"", "\\\"") + "\"";
+					}
 				}
 
 				args = buffer;
