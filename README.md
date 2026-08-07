@@ -80,6 +80,18 @@ server.Start().Wait();
 
 ### D4S.cs
 
+**Directories**
+
+パスを取得
+
+```csharp
+public static class Directories
+{
+	public static readonly string ApplicationDirectory;
+	public static readonly string CurrentDirectory;
+}
+```
+
 **Json**
 
 - オブジェクトを JSON 文字列へ変換
