@@ -99,6 +99,7 @@ public class D4S
 	private readonly Dictionary<Tuple<HttpMethod, string>, Func<HttpListenerContext, Task>> _routes;
 	private bool _isListen;
 	private readonly string _root;
+	private readonly string _origin;
 
 	// ---------- ---------- ----------
 	// Constructor
@@ -116,6 +117,7 @@ public class D4S
 		_root     = Path.GetFullPath(
 			Path.Combine(Directories.ApplicationDirectory, rootPath)
 		);
+		_origin = new Uri(address).GetLeftPart(UriPartial.Authority);
 
 		if (!Directory.Exists(_root))
 		{
@@ -124,10 +126,10 @@ public class D4S
 
 		_listener.Prefixes.Add(address);
 
-		AddRoute(HttpMethod.GET, "/api/getSeparator", GetSeparator(this));
+		AddRoute(HttpMethod.GET,  "/api/getSeparator",   GetSeparator(this));
 		AddRoute(HttpMethod.POST, "/api/executeProcess", ExecuteProcess(this));
-		AddRoute(HttpMethod.POST, "/api/saveToFile", SaveToFile(this));
-		AddRoute(HttpMethod.POST, "/api/loadFromFile", LoadFromFile(this));
+		AddRoute(HttpMethod.POST, "/api/saveToFile",     SaveToFile(this));
+		AddRoute(HttpMethod.POST, "/api/loadFromFile",   LoadFromFile(this));
 	}
 
 	// ---------- ---------- ----------
@@ -684,6 +686,19 @@ public class D4S
 
 	// private
 	// ---------- ---------- ----------
+	// CheckOrigin
+	// ---------- ---------- ----------
+	/**
+	 * Origin チェック
+	 */
+	private bool CheckOrigin(HttpListenerContext ctx)
+	{
+		var origin  = ctx.Request.Headers["Origin"];
+		return !string.IsNullOrEmpty(origin) && string.Equals(origin, _origin, StringComparison.OrdinalIgnoreCase);
+	}
+
+	// private
+	// ---------- ---------- ----------
 	// HandleRequest
 	// ---------- ---------- ----------
 	/**
@@ -715,6 +730,13 @@ public class D4S
 
 		if (_routes.TryGetValue(key, out handler))
 		{
+			// Check Origin
+			if (!CheckOrigin(ctx))
+			{
+				await WriteTextAsync(ctx, "403 Forbidden", statusCode: 403);
+				return;
+			}
+
 			await handler(ctx);
 			return;
 		}
