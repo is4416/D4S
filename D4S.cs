@@ -726,7 +726,20 @@ public class D4S
 		);
 
 		// traversal防止
+		/*
 		if (!path.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+		{
+			await WriteTextAsync(ctx, "403 Forbidden", statusCode: 403);
+			return;
+		}
+		*/
+		var rootPrefix = root.EndsWith(Path.DirectorySeparatorChar.ToString())
+			|| root.EndsWith(Path.AltDirectorySeparatorChar.ToString())
+			? root
+			: root + Path.DirectorySeparatorChar;
+
+		if (!path.Equals(root, StringComparison.OrdinalIgnoreCase)
+			&& !path.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
 		{
 			await WriteTextAsync(ctx, "403 Forbidden", statusCode: 403);
 			return;
