@@ -126,7 +126,7 @@ public class D4S
 
 		_listener.Prefixes.Add(address);
 
-		AddRoute(HttpMethod.GET,  "/api/getSeparator",   GetSeparator(this));
+		AddRoute(HttpMethod.POST, "/api/getSeparator",   GetSeparator(this));
 		AddRoute(HttpMethod.POST, "/api/executeProcess", ExecuteProcess(this));
 		AddRoute(HttpMethod.POST, "/api/saveToFile",     SaveToFile(this));
 		AddRoute(HttpMethod.POST, "/api/loadFromFile",   LoadFromFile(this));
