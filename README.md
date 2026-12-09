@@ -170,7 +170,7 @@ D4SHandlers に含まれるファイル・ディレクトリを扱うハンド�
 
 **組み込みAPI**
 
-- GetSeparator  : GET  "/api/getSeparator"   区切り文字を取得
+- GetSeparator  : POST "/api/getSeparator"   区切り文字を取得
 - LoadFromFile  : POST "/api/loadFromFile"   `path` で指定したファイルを取得
 - SaveToFile    : POST "/api/saveToFile"     `data` で指定したテキストを `path` へ保存
 - ExecuteProcess: POST "/api/executeProcess" `app` アプリケーションを `args` 引数付きで実行
