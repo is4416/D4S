@@ -659,7 +659,7 @@ public class D4S
 
 		if (stream.CanSeek)
 		{
-			res.ContentLength64 = stream.Length;
+			res.ContentLength64 = stream.Length - stream.Position;
 		}
 
 		using (var output = res.OutputStream)
