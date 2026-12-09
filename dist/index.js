@@ -62,7 +62,7 @@ onMessage("click", "#loadFromFile", async e => {
 	})
 
 	const pre = document.querySelector("#loadFromFile + pre")
-	pre.innerHTML = await res.text()
+	pre.textContent = await res.text()
 })
 
 
@@ -86,7 +86,7 @@ onMessage("click", "#createDirectoryTree", async e => {
 onMessage("click", "#createDirectoryTreeDiff", async e => {
 	const pre = document.querySelector("#createDirectoryTreeDiff + pre")
 
-	if (pre.innerHTML == "") {
+	if (pre.textContent == "") {
 		alert("初めに CreateDirectoryTree を実行してください")
 		return
 	}
@@ -94,7 +94,7 @@ onMessage("click", "#createDirectoryTreeDiff", async e => {
 	const data = new FormData()
 
 	data.append("path", "./")
-	data.append("json", pre.innerHTML)
+	data.append("json", pre.textContent)
 
 	const res = await fetch("/api/createDirectoryTreeDiff", {
 		method: "POST",

@@ -39,7 +39,7 @@ public static class Json
 	{
 		var serializer            = new JavaScriptSerializer();
 		serializer.MaxJsonLength  = int.MaxValue;
-		serializer.RecursionLimit = 100;
+		serializer.RecursionLimit = 1000;
 		return serializer.Serialize(obj);
 	}
 
@@ -54,7 +54,7 @@ public static class Json
 	{
 		var serializer            = new JavaScriptSerializer();
 		serializer.MaxJsonLength  = int.MaxValue;
-		serializer.RecursionLimit = 100;
+		serializer.RecursionLimit = 1000;
 		return (Dictionary<string, object>)serializer.DeserializeObject(json);
 	}
 
@@ -69,7 +69,7 @@ public static class Json
 	{
 		var serializer            = new JavaScriptSerializer();
 		serializer.MaxJsonLength  = int.MaxValue;
-		serializer.RecursionLimit = 100;
+		serializer.RecursionLimit = 1000;
 		return serializer.Deserialize<T>(json);
 	}
 }
@@ -157,6 +157,38 @@ public class D4S
 	 */
 	private static Func<HttpListenerContext, Task> ExecuteProcess(D4S server)
 	{
+		// クォート関数
+		Func<string, string> quoteArgument = arg =>
+		{
+			var sb = new StringBuilder();
+			sb.Append('"');
+
+			int backslashes = 0;
+			foreach (char c in arg)
+			{
+				if (c == '\\')
+				{
+					backslashes++;
+				}
+				else if (c == '"')
+				{
+					sb.Append('\\', backslashes * 2 + 1);
+					sb.Append('"');
+					backslashes = 0;
+				}
+				else
+				{
+					sb.Append('\\', backslashes);
+					sb.Append(c);
+					backslashes = 0;
+				}
+			}
+
+			sb.Append('\\', backslashes * 2);
+			sb.Append('"');
+			return sb.ToString();
+		};
+
 		return ctx => {
 			var param = D4S.GetParams(ctx);
 
@@ -192,7 +224,8 @@ public class D4S
 					}
 					else
 					{
-						buffer += "\"" + item.Replace("\"", "\\\"") + "\"";
+						// buffer += "\"" + item.Replace("\"", "\\\"") + "\"";
+						buffer += quoteArgument(item);
 					}
 				}
 
@@ -241,16 +274,7 @@ public class D4S
 					var outputTask = process.StandardOutput.ReadToEndAsync();
 					var errorTask  = process.StandardError.ReadToEndAsync();
 
-					if (!process.WaitForExit(30000))
-					{
-						process.Kill();
-
-						return server.WriteTextAsync(
-							ctx,
-							"Process timeout.",
-							statusCode: 500
-						);
-					}
+					process.WaitForExit();
 
 					var output = outputTask.Result;
 					var error  = errorTask.Result;
@@ -310,7 +334,18 @@ public class D4S
 
 			try
 			{
-				File.WriteAllText(path, data, Encoding.UTF8);
+				string tempPath = path + ".tmp";
+				File.WriteAllText(tempPath, data, Encoding.UTF8);
+
+				if (File.Exists(path))
+				{
+					File.Replace(tempPath, path, null);
+				}
+				else
+				{
+					File.Move(tempPath, path);
+				}
+
 				return server.WriteTextAsync(ctx, "success");
 			}
 			catch (Exception err)
@@ -524,7 +559,10 @@ public class D4S
 							string header = part.Substring(0, headerEnd);
 							string value = part.Substring(headerEnd + 4);
 
-							value = value.TrimEnd('\r', '\n', '-');
+							if (value.EndsWith("\r\n"))
+							{
+								value = value.Substring(0, value.Length - 2);
+							}
 
 							int namePos = header.IndexOf("name=\"");
 
@@ -825,6 +863,12 @@ public class D4S
 					catch (Exception ex)
 					{
 						Console.WriteLine(ex);
+						try
+						{
+							ctx.Response.StatusCode = 500;
+							ctx.Response.Abort();
+						}
+						catch {}
 					}
 				});
 			}
